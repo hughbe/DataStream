@@ -251,6 +251,33 @@ final class OutputDataStreamTests: XCTestCase {
         }
     }
 
+    func testWritesAppendAtTheEndAndInsertElsewhere() {
+        var stream = OutputDataStream()
+        stream.write(UInt16(0x0201), endianess: .littleEndian)
+        stream.write([0x05, 0x06])
+        XCTAssertEqual([0x01, 0x02, 0x05, 0x06], [UInt8](stream.data))
+        XCTAssertEqual(4, stream.position)
+
+        stream.position = 2
+        stream.write(UInt8(0x03))
+        stream.write(Data([0x04]))
+        XCTAssertEqual([0x01, 0x02, 0x03, 0x04, 0x05, 0x06], [UInt8](stream.data))
+        XCTAssertEqual(4, stream.position)
+
+        stream.position = 0
+        stream.write(UInt32(0xAABBCCDD), endianess: .bigEndian)
+        XCTAssertEqual([0xAA, 0xBB, 0xCC, 0xDD, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06], [UInt8](stream.data))
+    }
+
+    func testWritesIntoASlice() {
+        let slice = Data([0xFF, 0xFF, 0x01, 0x02])[2...]
+        var stream = OutputDataStream(data: slice)
+        stream.write(UInt8(0x00))
+        stream.position = stream.count
+        stream.write(UInt8(0x03))
+        XCTAssertEqual([0x00, 0x01, 0x02, 0x03], [UInt8](stream.data))
+    }
+
     func testWriteUUID() {
         do {
             var stream = OutputDataStream()
@@ -273,6 +300,8 @@ final class OutputDataStreamTests: XCTestCase {
         ("testWriteDouble", testWriteDouble),
         ("testWriteString", testWriteString),
         ("testWriteBytes", testWriteBytes),
+        ("testWritesAppendAtTheEndAndInsertElsewhere", testWritesAppendAtTheEndAndInsertElsewhere),
+        ("testWritesIntoASlice", testWritesIntoASlice),
         ("testWriteUUID", testWriteUUID),
     ]
 }

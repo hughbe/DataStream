@@ -55,4 +55,18 @@ let cjk = DataStream(utf16LittleEndian("采购成本为何居高不下呢？详�
 try benchmark("peekString UTF-16LE ASCII (34) ×500k") { for _ in 0..<500_000 { sink &+= try ascii.peekString(count: ascii.count, encoding: .utf16LittleEndian)!.utf8.count } }
 try benchmark("peekString UTF-16LE CJK (21) ×500k") { for _ in 0..<500_000 { sink &+= try cjk.peekString(count: cjk.count, encoding: .utf16LittleEndian)!.utf8.count } }
 
+let asciiTerminated = DataStream(Array("Re: Quarterly results for the team".utf8) + [0])
+let unicodeTerminated = DataStream(utf16LittleEndian("Re: Quarterly results for the team") + [0, 0])
+try benchmark("peekAsciiString (34) ×500k") { var s = asciiTerminated; for _ in 0..<500_000 { sink &+= try s.peekAsciiString()!.utf8.count } }
+try benchmark("peekUnicodeString LE (34) ×500k") { var s = unicodeTerminated; for _ in 0..<500_000 { sink &+= try s.peekUnicodeString(endianess: .littleEndian)!.utf8.count } }
+
+// Hex
+let binary = Data(bytes[0..<750])
+benchmark("hexString of 750 bytes ×2k") { for _ in 0..<2_000 { sink &+= binary.hexString.utf8.count } }
+benchmark("UInt32.hexString ×1M") { for i in 0..<1_000_000 { sink &+= UInt32(truncatingIfNeeded: i).hexString.utf8.count } }
+
+// Writing
+benchmark("write UInt32 LE ×1M") { var o = OutputDataStream(); for i in 0..<1_000_000 { o.write(UInt32(truncatingIfNeeded: i), endianess: .littleEndian) }; sink &+= o.count }
+benchmark("write [UInt8](16) ×250k") { var o = OutputDataStream(); for _ in 0..<250_000 { o.write(small[0..<16].map { $0 }) }; sink &+= o.count }
+
 print("(checksum \(sink))")

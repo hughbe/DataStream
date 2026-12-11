@@ -8,9 +8,12 @@
 
 import Foundation
 
+/// Writes values into `Data`. Each write goes at `position` and moves past it: at the end it
+/// appends, otherwise it inserts before the bytes already there.
 public struct OutputDataStream {
     public var data: Data
-    private var _offset: Int = 0
+    @usableFromInline
+    internal var _offset: Int = 0
     
     public init() {
         self.init(data: Data())
@@ -20,6 +23,7 @@ public struct OutputDataStream {
         self.data = data
     }
     
+    @inlinable
     public var position: Int {
         get {
             return _offset
@@ -29,19 +33,27 @@ public struct OutputDataStream {
         }
     }
     
+    @inlinable
     public var count: Int {
         return data.count
     }
     
+    @inlinable
     public var remainingCount: Int {
         return count - position
     }
     
+    @inlinable
     public mutating func write(_ value: UInt8) {
-        data.insert(value, at: position)
-        position += 1
+        if _offset == data.count {
+            data.append(value)
+        } else {
+            data.insert(value, at: data.startIndex + _offset)
+        }
+        _offset += 1
     }
-    
+
+    @inlinable
     public mutating func write<T>(_ value: T, endianess: Endianess) where T: FixedWidthInteger {
         var buffer: T
         switch endianess {
@@ -53,27 +65,45 @@ public struct OutputDataStream {
             buffer = value.bigEndian
         }
         withUnsafeBytes(of: &buffer) {
-            data.insert(contentsOf: $0, at: position)
-            position += $0.count
+            write(rawBytes: $0)
         }
     }
-    
+
+    @inlinable
     public mutating func write(_ value: Float, endianess: Endianess) {
         write(value.bitPattern, endianess: endianess)
     }
-    
+
+    @inlinable
     public mutating func write(_ value: Double, endianess: Endianess) {
         write(value.bitPattern, endianess: endianess)
     }
 
+    @inlinable
     public mutating func write(_ value: [UInt8]) {
-        data.insert(contentsOf: value, at: position)
-        position += value.count
+        value.withUnsafeBytes {
+            write(rawBytes: $0)
+        }
     }
-    
+
+    @inlinable
     public mutating func write(_ value: Data) {
-        data.insert(contentsOf: value, at: position)
-        position += value.count
+        if _offset == data.count {
+            data.append(value)
+        } else {
+            data.insert(contentsOf: value, at: data.startIndex + _offset)
+        }
+        _offset += value.count
+    }
+
+    @inlinable
+    internal mutating func write(rawBytes: UnsafeRawBufferPointer) {
+        if _offset == data.count {
+            data.append(rawBytes.bindMemory(to: UInt8.self))
+        } else {
+            data.insert(contentsOf: rawBytes, at: data.startIndex + _offset)
+        }
+        _offset += rawBytes.count
     }
 
     public mutating func write(_ value: String, encoding: String.Encoding) {
@@ -84,23 +114,11 @@ public struct OutputDataStream {
         write(bytes)
     }
     
+    /// Writes the UUID's 16 bytes in order.
     public mutating func write(_ value: UUID) {
-        let uuid = value.uuid
-        write(uuid.0)
-        write(uuid.1)
-        write(uuid.2)
-        write(uuid.3)
-        write(uuid.4)
-        write(uuid.5)
-        write(uuid.6)
-        write(uuid.7)
-        write(uuid.8)
-        write(uuid.9)
-        write(uuid.10)
-        write(uuid.11)
-        write(uuid.12)
-        write(uuid.13)
-        write(uuid.14)
-        write(uuid.15)
+        var uuid = value.uuid
+        withUnsafeBytes(of: &uuid) {
+            write(rawBytes: $0)
+        }
     }
 }

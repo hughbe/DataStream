@@ -112,6 +112,16 @@ Streams are cheap to copy and can be read from several threads at once, as long 
 | UTF-16LE string of 34 ASCII characters, ×500k | 231.1 ms | 56.5 ms | 4.1× |
 | UTF-16LE string of 21 CJK characters, ×500k | 228.8 ms | 79.3 ms | 2.9× |
 
+And against 2.1.0:
+
+| Operation | 2.1.0 | 2.1.1 | Speedup |
+|---|---|---|---|
+| `readAsciiString()` of 34 characters, ×500k | 70.1 ms | 18.8 ms | 3.7× |
+| `readUnicodeString(endianess: .littleEndian)` of 34 characters, ×500k | 109.2 ms | 38.8 ms | 2.8× |
+| `hexString` of 750 bytes, ×2k | 280.6 ms | 9.5 ms | 29× |
+| `UInt32.hexString`, ×1M | 484.5 ms | 41.9 ms | 12× |
+| Write `UInt32`, ×1M | 21.0 ms | 10.9 ms | 1.9× |
+
 To run the benchmarks yourself:
 
 ```bash
