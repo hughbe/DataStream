@@ -388,56 +388,87 @@ public struct DataStream {
         return valid ? result : nil
     }
 
-    /// Reads UTF-16 up to and past a 0x0000 terminator.
+    /// Reads UTF-16 up to and past a 0x0000 terminator. Throws, without moving, if there is no
+    /// terminator.
     public mutating func readUnicodeString(endianess: Endianess = .systemDefault) throws -> String? {
-        let start = _actualPosition
-        var count = 0
-        while (try read(endianess: endianess) as UInt16 != 0) {
-            count += 1
-        }
-
-        if count == 0 {
-            return ""
-        }
-
-        let encoding: String.Encoding
-        switch endianess {
-        case .littleEndian:
-            encoding = .utf16LittleEndian
-        case .bigEndian:
-            encoding = .utf16BigEndian
-        case .systemDefault:
-            encoding = .utf16
-        }
-
-        return String(data: storage.data(offset: start, count: count * 2), encoding: encoding)
+        let (result, units) = try decodeUnicodeString(endianess: endianess)
+        _actualPosition += (units + 1) * 2
+        return result
     }
 
+    /// Returns the UTF-16 string before the next 0x0000 terminator, without moving.
     public mutating func peekUnicodeString(endianess: Endianess = .systemDefault) throws -> String? {
-        let position = self.position
-        defer { self.position = position }
-        return try readUnicodeString(endianess: endianess)
+        return try decodeUnicodeString(endianess: endianess).result
     }
 
-    /// Reads ASCII up to and past a 0x00 terminator.
+    private func decodeUnicodeString(endianess: Endianess) throws -> (result: String?, units: Int) {
+        return try withExtendedLifetime(storage) {
+            let start = base + _actualPosition
+            let available = remainingCount / 2
+            var units = 0
+            // A zero unit is zero in either byte order.
+            while units < available && start.loadUnaligned(fromByteOffset: units * 2, as: UInt16.self) != 0 {
+                units += 1
+            }
+            guard units < available else {
+                throw DataStream.noSpace(position: position, count: (available + 1) * 2)
+            }
+
+            if units == 0 {
+                return ("", 0)
+            }
+
+            let bytes = UnsafeRawBufferPointer(start: start, count: units * 2)
+            switch endianess {
+            case .littleEndian:
+                return (DataStream.decodeUTF16(bytes, bigEndian: false), units)
+            case .bigEndian:
+                return (DataStream.decodeUTF16(bytes, bigEndian: true), units)
+            case .systemDefault:
+                // Foundation's .utf16 honours a byte order mark, so leave that to it.
+                return (String(bytes: bytes, encoding: .utf16), units)
+            }
+        }
+    }
+
+    /// Reads ASCII up to and past a 0x00 terminator. Throws, without moving, if there is no
+    /// terminator.
     public mutating func readAsciiString() throws -> String? {
-        let start = _actualPosition
-        var count = 0
-        while (try read() as UInt8 != 0) {
-            count += 1
-        }
-
-        if count == 0 {
-            return ""
-        }
-
-        return String(data: storage.data(offset: start, count: count), encoding: .ascii)
+        let (result, length) = try decodeAsciiString()
+        _actualPosition += length + 1
+        return result
     }
 
+    /// Returns the ASCII string before the next 0x00 terminator, without moving.
     public mutating func peekAsciiString() throws -> String? {
-        let position = self.position
-        defer { self.position = position }
-        return try readAsciiString()
+        return try decodeAsciiString().result
+    }
+
+    private func decodeAsciiString() throws -> (result: String?, length: Int) {
+        return try withExtendedLifetime(storage) {
+            let start = base + _actualPosition
+            let available = remainingCount
+            guard available > 0, let terminator = memchr(start, 0, available) else {
+                throw DataStream.noSpace(position: position, count: available + 1)
+            }
+
+            let length = UnsafeRawPointer(terminator) - start
+            if length == 0 {
+                return ("", 0)
+            }
+
+            let bytes = UnsafeRawBufferPointer(start: start, count: length)
+            var combined: UInt8 = 0
+            for byte in bytes {
+                combined |= byte
+            }
+            if combined < 0x80 {
+                return (String(decoding: bytes, as: UTF8.self), length)
+            }
+
+            // Foundation decides what to do with bytes above 0x7F.
+            return (String(bytes: bytes, encoding: .ascii), length)
+        }
     }
 
     // MARK: - Any type
