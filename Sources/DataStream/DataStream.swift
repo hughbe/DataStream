@@ -61,7 +61,15 @@ public struct DataStream {
     
     public var remainingCount: Int { count - position }
     
-    public var remainingData: Data { data[_actualPosition..<(_actualPosition + count)] }
+    public var remainingData: Data { data[data.startIndex + _actualPosition..<data.startIndex + startIndex + count] }
+
+    /// Throws unless `count` bytes, and no more than that, can be read from the current position.
+    /// Comparing against `remainingCount` rather than adding to the position can't overflow.
+    private func checkSpace(_ count: Int) throws {
+        guard count >= 0 && count <= remainingCount else {
+            throw DataStreamError.noSpace(position: position, count: count)
+        }
+    }
     
     public mutating func read<T>(endianess: Endianess = .systemDefault) throws -> T where T: FixedWidthInteger {
         let value = try read(type: T.self)
@@ -144,6 +152,7 @@ public struct DataStream {
     }
     
     public mutating func readBytes(count: Int) throws -> [UInt8] {
+        try checkSpace(count)
         var result = [UInt8](repeating: 0, count: count)
         try result.withUnsafeMutableBufferPointer {
             try readBytes(to: $0, count: count)
@@ -152,6 +161,7 @@ public struct DataStream {
     }
     
     public func peekBytes(count: Int) throws -> [UInt8] {
+        try checkSpace(count)
         var result = [UInt8](repeating: 0, count: count)
         try result.withUnsafeMutableBufferPointer {
             try peekBytes(to: $0, count: count)
@@ -195,9 +205,8 @@ public struct DataStream {
     
     public mutating func peekUnicodeString(endianess: Endianess = .systemDefault) throws -> String? {
         let position = self.position
-        let result = try readUnicodeString(endianess: endianess)
-        self.position = position
-        return result
+        defer { self.position = position }
+        return try readUnicodeString(endianess: endianess)
     }
 
     public mutating func readAsciiString() throws -> String? {
@@ -216,9 +225,8 @@ public struct DataStream {
     
     public mutating func peekAsciiString() throws -> String? {
         let position = self.position
-        let result = try readAsciiString()
-        self.position = position
-        return result
+        defer { self.position = position }
+        return try readAsciiString()
     }
 
     public mutating func read<T>(type: T.Type) throws -> T {
@@ -228,14 +236,19 @@ public struct DataStream {
     }
     
     public func peek<T>(type: T.Type) throws -> T {
-        let size = MemoryLayout<T>.size
-        if _actualPosition + size > startIndex + count {
-            throw DataStreamError.noSpace(position: position, count: size)
-        }
+        try checkSpace(MemoryLayout<T>.size)
 
-        return data.withUnsafeBytes {
-            return $0.baseAddress?.advanced(by: _actualPosition).assumingMemoryBound(to: T.self).pointee
-        }!
+        // Values in a byte stream are rarely aligned for T, so load them without assuming it.
+        return data.withUnsafeBytes { buffer in
+            #if compiler(>=5.7)
+            return buffer.loadUnaligned(fromByteOffset: _actualPosition, as: T.self)
+            #else
+            let aligned = UnsafeMutableRawPointer.allocate(byteCount: MemoryLayout<T>.size, alignment: MemoryLayout<T>.alignment)
+            defer { aligned.deallocate() }
+            aligned.copyMemory(from: buffer.baseAddress! + _actualPosition, byteCount: MemoryLayout<T>.size)
+            return aligned.load(as: T.self)
+            #endif
+        }
     }
     
     public mutating func readDataStream(count: Int) throws -> DataStream {
@@ -245,11 +258,9 @@ public struct DataStream {
     }
     
     public func peekDataStream(count: Int) throws -> DataStream {
-        if _actualPosition + count > startIndex + self.count {
-            throw DataStreamError.noSpace(position: position, count: count)
-        }
+        try checkSpace(count)
 
-        return DataStream(data, startIndex: position, count: count)
+        return DataStream(data, startIndex: _actualPosition, count: count)
     }
     
     public mutating func readBytes(to pointer: UnsafeMutableBufferPointer<UInt8>, count: Int) throws {
@@ -258,9 +269,8 @@ public struct DataStream {
     }
     
     public func peekBytes(to pointer: UnsafeMutableBufferPointer<UInt8>, count: Int) throws {
-        if _actualPosition + count > startIndex + self.count {
-            throw DataStreamError.noSpace(position: position, count: count)
-        }
+        try checkSpace(count)
+        precondition(count <= pointer.count)
         if count == 0 {
             return
         }
@@ -269,9 +279,7 @@ public struct DataStream {
     }
     
     public mutating func skip(count: Int) throws {
-        if _actualPosition + count > startIndex + self.count {
-            throw DataStreamError.noSpace(position: position, count: count)
-        }
+        try checkSpace(count)
 
         position += count
     }
