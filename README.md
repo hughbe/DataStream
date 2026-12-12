@@ -122,6 +122,17 @@ And against 2.1.0:
 | `UInt32.hexString`, ×1M | 484.5 ms | 41.9 ms | 12× |
 | Write `UInt32`, ×1M | 21.0 ms | 10.9 ms | 1.9× |
 
+And in a debug build, where nothing is specialised, against 2.1.1 (little-endian reads of aligned values; best of 5 runs):
+
+| Operation | 2.1.1 | 2.1.2 | Speedup |
+|---|---|---|---|
+| Read `UInt8`, ×1M | 84.5 ms | 53.7 ms | 1.6× |
+| Read `UInt16`, ×512k | 44.7 ms | 27.6 ms | 1.6× |
+| Read `Int32`, ×256k | 21.7 ms | 13.4 ms | 1.6× |
+| Read `UInt64`, ×128k | 10.6 ms | 6.4 ms | 1.7× |
+
+Unaligned reads of wider values take the same time as before, and release builds are no slower.
+
 To run the benchmarks yourself:
 
 ```bash
