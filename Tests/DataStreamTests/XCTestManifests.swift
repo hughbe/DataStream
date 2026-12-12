@@ -7,6 +7,7 @@ public func allTests() -> [XCTestCaseEntry] {
         testCase(RobustnessTests.allTests),
         testCase(StringTests.allTests),
         testCase(NewAPITests.allTests),
+        testCase(AlignmentTests.allTests),
         testCase(HexStringTests.allTests),
         testCase(TerminatedStringTests.allTests),
     ]

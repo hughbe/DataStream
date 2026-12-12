@@ -124,6 +124,12 @@ public struct DataStream {
     @inlinable
     public func peek<T>(endianess: Endianess = .systemDefault) throws -> T where T: FixedWidthInteger {
         let value = try peek(type: T.self)
+        // A single byte has no byte order. Returning early skips a generic conversion that, in a debug
+        // build, costs more than the read.
+        if MemoryLayout<T>.size == 1 {
+            return value
+        }
+
         switch endianess {
         case .systemDefault:
             return value
@@ -487,9 +493,14 @@ public struct DataStream {
     public func peek<T>(type: T.Type) throws -> T {
         try checkSpace(MemoryLayout<T>.size)
 
-        // Values in a byte stream are rarely aligned for T, so load them without assuming it.
+        // Values in a byte stream are often not aligned for T, so load them without assuming it. When they
+        // are, an aligned load gives the same value: in a debug build, where nothing is specialised,
+        // loadUnaligned goes through a temporary allocation and takes about twice as long.
         let source = base + _actualPosition
         #if compiler(>=5.7)
+        if Int(bitPattern: source) & (MemoryLayout<T>.alignment - 1) == 0 {
+            return withExtendedLifetime(storage) { source.load(as: T.self) }
+        }
         return withExtendedLifetime(storage) { source.loadUnaligned(as: T.self) }
         #else
         let aligned = UnsafeMutableRawPointer.allocate(byteCount: MemoryLayout<T>.size, alignment: MemoryLayout<T>.alignment)
