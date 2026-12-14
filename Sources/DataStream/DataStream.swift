@@ -567,12 +567,15 @@ extension DataStream {
             #if canImport(ObjectiveC)
             if data.count >= shareThreshold {
                 // An NSData's bytes stay put for its lifetime, and bridging shares Data's buffer
-                // (including a memory-mapped file's) instead of copying it.
-                let object = data as NSData
-                let storage = unsafeDowncast(Storage.create(minimumCapacity: 0) { _ in
-                    StorageHeader(base: object.bytes, data: data, owner: object)
-                }, to: Storage.self)
-                return storage
+                // (including a memory-mapped file's) instead of copying it. Bridging autoreleases the
+                // NSData, so do it in a pool of its own: otherwise the data stays alive after the stream is
+                // gone, until the caller's pool drains, and a loop reading many files grows without bound.
+                return autoreleasepool {
+                    let object = data as NSData
+                    return unsafeDowncast(Storage.create(minimumCapacity: 0) { _ in
+                        StorageHeader(base: object.bytes, data: data, owner: object)
+                    }, to: Storage.self)
+                }
             }
             #endif
 
