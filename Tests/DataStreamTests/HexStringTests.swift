@@ -17,7 +17,7 @@ final class HexStringTests: XCTestCase {
         var generator = SystemRandomNumberGenerator()
         var values: [T] = [0, 1, 9, 10, 15, 16, T.max, T.max - 1, T.min, T.min + 1]
         if T.isSigned {
-            values += [0 - 1, 0 - 16]
+            values += [0 - 1, 0 - 16] as [T]
         }
         for _ in 0..<2_000 {
             values.append(T.random(in: T.min...T.max, using: &generator))

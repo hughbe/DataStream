@@ -53,7 +53,11 @@ final class MemoryTests: XCTestCase {
         var slice: DataStream? = DataStream(slicing: stream!, startIndex: 100, count: 1000)
         data = nil
         stream = nil
+        #if canImport(ObjectiveC)
+        // The slice shares the data's storage, so keeps it alive. Elsewhere, DataStream copies the data, which is
+        // freed as soon as it's released.
         XCTAssertFalse(freed.isSet)
+        #endif
         let byte: UInt8 = try slice!.read()
         XCTAssertEqual(0x5A, byte)
         slice = nil
