@@ -130,4 +130,12 @@ final class NewAPITests: XCTestCase {
         }
         XCTAssertEqual(Set(sums.slots), [(0..<100_000).reduce(0) { $0 + Int(UInt8(truncatingIfNeeded: $1)) }])
     }
+
+    /// The public value types are Sendable, so they can be shared between tasks. This doesn't compile if they aren't.
+    func testTypesAreSendable() {
+        func requireSendable<Value: Sendable>(_ value: Value) -> Value { value }
+        XCTAssertEqual(0, requireSendable(DataStream([UInt8]())).count)
+        XCTAssertEqual(0, requireSendable(OutputDataStream()).count)
+        XCTAssertEqual(.littleEndian, requireSendable(Endianess.littleEndian))
+    }
 }

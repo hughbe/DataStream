@@ -10,7 +10,7 @@ import Foundation
 
 /// Writes values into `Data`. Each write goes at `position` and moves past it: at the end it
 /// appends, otherwise it inserts before the bytes already there.
-public struct OutputDataStream {
+public struct OutputDataStream: Sendable {
     public var data: Data
     @usableFromInline
     internal var _offset: Int = 0
