@@ -1,13 +1,13 @@
 {
-  "originHash" : "7890ae11bc5abadbd48fe416b01e3569d54754000c3994bc84e56496780acc04",
+  "originHash" : "36757b13a40e74733a57bbf321ac333c625aaa7ed9fb088dcd597285eedfe746",
   "pins" : [
     {
       "identity" : "swiftbitfield",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/hughbe/SwiftBitField",
       "state" : {
-        "revision" : "58adee709619b00175ad660cf0755fd2cd0d7af1",
-        "version" : "1.0.1"
+        "revision" : "720902c12584401b9b66504f03529ea9dcd9d019",
+        "version" : "1.0.2"
       }
     }
   ],

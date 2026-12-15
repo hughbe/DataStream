@@ -248,4 +248,12 @@ final class BitFieldReaderTests: XCTestCase {
         XCTAssertEqual(7, reader.remainingCount)
         XCTAssertTrue(reader.readBit())
     }
+
+    /// A reader over a standard integer is Sendable, so it can be shared between tasks. This doesn't compile if it isn't.
+    func testSendable() {
+        func requireSendable<Value: Sendable>(_ value: Value) -> Value { value }
+        var reader = requireSendable(BitFieldReader<UInt8>(rawValue: 0b0000_0010))
+        XCTAssertFalse(reader.readBit())
+        XCTAssertTrue(reader.readBit())
+    }
 }

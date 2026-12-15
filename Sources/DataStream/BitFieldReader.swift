@@ -51,3 +51,5 @@ public struct BitFieldReader<T> where T: FixedWidthInteger {
         return result
     }
 }
+
+extension BitFieldReader: Sendable where T: Sendable {}

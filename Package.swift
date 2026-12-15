@@ -10,7 +10,7 @@ let package = Package(
         .library(name: "DataStream", targets: ["DataStream"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/hughbe/SwiftBitField", from: "1.0.1"),
+        .package(url: "https://github.com/hughbe/SwiftBitField", from: "1.0.2"),
     ],
     targets: [
         .target(
