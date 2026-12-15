@@ -1360,11 +1360,17 @@ final class DataStreamTests: XCTestCase {
     
     func testPerformance() throws {
         let buffer = [UInt8](repeating: 123, count: 500_000)
-        measure(metrics: [XCTClockMetric(), XCTCPUMetric(), XCTMemoryMetric()]) {
+        let readAll = {
             var dataStream = DataStream(buffer)
             for _ in 0..<buffer.count / 4 {
                 let _: UInt32 = try! dataStream.read(endianess: .littleEndian)
             }
         }
+        #if canImport(Darwin)
+        measure(metrics: [XCTClockMetric(), XCTCPUMetric(), XCTMemoryMetric()], block: readAll)
+        #else
+        // Linux's XCTest has no metrics other than wall-clock time.
+        measure(block: readAll)
+        #endif
     }
 }
