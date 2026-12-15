@@ -42,6 +42,14 @@ final class TerminatedStringTests: XCTestCase {
     }
 
     func testMatchesFoundation() {
+        #if !canImport(Darwin) && !compiler(>=6.0)
+        // Before Swift 6, Foundation on Linux (swift-corelibs-foundation) decodes malformed UTF-16 differently from
+        // Apple's: it returns nil for an unpaired surrogate instead of U+FFFD. DataStream follows Apple's Foundation,
+        // which Swift 6 and later use on Linux too, so only the ASCII strings are compared there.
+        let compareUTF16 = false
+        #else
+        let compareUTF16 = true
+        #endif
         var generator = SystemRandomNumberGenerator()
         let pieces: [[UInt8]] = [[0x41], [0x7A], [0x00], [0x00, 0x00], [0xFF], [0x80], [0xD8, 0x3D], [0x3D, 0xD8], [0xDE, 0x00], [0x00, 0xDE], [0xFE, 0xFF], [0xFF, 0xFE], [0x4E, 0x2D], [0x2D, 0x4E]]
         for _ in 0..<20_000 {
@@ -69,7 +77,7 @@ final class TerminatedStringTests: XCTestCase {
                 }
             }
 
-            for endianess in [Endianess.littleEndian, .bigEndian, .systemDefault] {
+            for endianess in [Endianess.littleEndian, .bigEndian, .systemDefault] where compareUTF16 {
                 var s = stream
                 let expected = referenceUnicode(slice, endianess)
                 let expectedString: String?? = expected.map { $0.0 }
@@ -82,8 +90,4 @@ final class TerminatedStringTests: XCTestCase {
             }
         }
     }
-
-    static var allTests = [
-        ("testMatchesFoundation", testMatchesFoundation),
-    ]
 }

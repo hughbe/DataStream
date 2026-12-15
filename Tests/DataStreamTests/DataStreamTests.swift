@@ -1360,46 +1360,17 @@ final class DataStreamTests: XCTestCase {
     
     func testPerformance() throws {
         let buffer = [UInt8](repeating: 123, count: 500_000)
-        measure(metrics: [XCTClockMetric(), XCTCPUMetric(), XCTMemoryMetric()]) {
+        let readAll = {
             var dataStream = DataStream(buffer)
             for _ in 0..<buffer.count / 4 {
                 let _: UInt32 = try! dataStream.read(endianess: .littleEndian)
             }
         }
+        #if canImport(Darwin)
+        measure(metrics: [XCTClockMetric(), XCTCPUMetric(), XCTMemoryMetric()], block: readAll)
+        #else
+        // Linux's XCTest has no metrics other than wall-clock time.
+        measure(block: readAll)
+        #endif
     }
-
-    static var allTests = [
-        ("testConstructorUInt8Array", testConstructorUInt8Array),
-        ("testConstructorUInt8ArraySlice", testConstructorUInt8ArraySlice),
-        ("testConstructorData", testConstructorData),
-        ("testConstructorDataSlice", testConstructorDataSlice),
-        ("testConstructorDataStreamSlice", testConstructorDataStreamSlice),
-        ("testReadUInt8", testReadUInt8),
-        ("testReadInt8", testReadInt8),
-        ("testReadUInt16", testReadUInt16),
-        ("testReadInt16", testReadInt16),
-        ("testReadUInt32", testReadUInt32),
-        ("testReadInt32", testReadInt32),
-        ("testReadUInt64", testReadUInt64),
-        ("testReadInt64", testReadInt64),
-        ("testReadFloat", testReadFloat),
-        ("testReadDouble", testReadDouble),
-        ("testReadString", testReadString),
-        ("testReadAsciiString", testReadAsciiString),
-        ("testReadUnicodeString", testReadUnicodeString),
-        ("testReadBytes", testReadBytes),
-        ("testReadDataStream", testReadDataStream),
-        ("testRead", testRead),
-        ("testPeekString", testPeekString),
-        ("testPeekAsciiString", testPeekAsciiString),
-        ("testPeekUnicodeString", testPeekUnicodeString),
-        ("testPeekBytes", testPeekBytes),
-        ("testPeekDataStream", testPeekDataStream),
-        ("testCopyBytes", testCopyBytes),
-        ("testReadBits", testReadBits),
-        ("testReadSlice", testReadSlice),
-        ("testPosition", testPosition),
-        ("testSkip", testSkip),
-        ("testPerformance", testPerformance)
-    ]
 }

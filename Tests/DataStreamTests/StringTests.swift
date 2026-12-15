@@ -18,6 +18,13 @@ final class StringTests: XCTestCase {
     /// The UTF-16 fast path must give exactly what `String(bytes:encoding:)` gives: the same
     /// string, or nil for the same inputs.
     func testUTF16MatchesFoundation() throws {
+        #if !canImport(Darwin) && !compiler(>=6.0)
+        // Before Swift 6, Foundation on Linux (swift-corelibs-foundation) decodes malformed UTF-16 differently from
+        // Apple's: it returns nil for an unpaired surrogate instead of U+FFFD. DataStream follows Apple's Foundation,
+        // which Swift 6 and later use on Linux too.
+        throw XCTSkip("String(bytes:encoding:) handles malformed UTF-16 differently before Swift 6 on Linux")
+        #endif
+
         // Code units that hit every case: ASCII, NUL, BMP, both surrogate halves, byte order marks.
         let interesting: [UInt16] = [0x0000, 0x0041, 0x007F, 0x0080, 0x00E9, 0x4E2D, 0xD7FF, 0xD800, 0xD83D, 0xDBFF,
                                      0xDC00, 0xDE00, 0xDFFF, 0xE000, 0xFEFF, 0xFFFE, 0xFFFF]
@@ -67,9 +74,4 @@ final class StringTests: XCTestCase {
         XCTAssertEqual("caf", try stream.readString(count: 3, encoding: .ascii))
         XCTAssertEqual(3, stream.position)
     }
-
-    static var allTests = [
-        ("testUTF16MatchesFoundation", testUTF16MatchesFoundation),
-        ("testOtherEncodingsStillUseFoundation", testOtherEncodingsStillUseFoundation),
-    ]
 }

@@ -1,7 +1,7 @@
 import XCTest
 @testable import DataStream
 
-func XCTAssertEqualHex(_ expression1: [UInt8], _ expression2: [UInt8], file: StaticString = #file, line: UInt = #line) {
+func XCTAssertEqualHex(_ expression1: [UInt8], _ expression2: [UInt8], file: StaticString = #filePath, line: UInt = #line) {
     func hexString(_ array: [UInt8]) -> String {
         var result = "["
         for (index, value) in array.enumerated() {
@@ -286,22 +286,4 @@ final class OutputDataStreamTests: XCTestCase {
             XCTAssertEqualHex([0xE6, 0x21, 0xE1, 0xF8, 0xC3, 0x6C, 0x49, 0x5A, 0x93, 0xFC, 0x0C, 0x24, 0x7A, 0x3E, 0x6E, 0x5F], [UInt8](stream.data))
         }
     }
-
-    static var allTests = [
-        ("testWriteUInt8", testWriteUInt8),
-        ("testWriteInt8", testWriteInt8),
-        ("testWriteUInt16", testWriteUInt16),
-        ("testWriteInt16", testWriteInt16),
-        ("testWriteUInt32", testWriteUInt32),
-        ("testWriteInt32", testWriteInt32),
-        ("testWriteUInt64", testWriteUInt64),
-        ("testWriteInt64", testWriteInt64),
-        ("testWriteFloat", testWriteFloat),
-        ("testWriteDouble", testWriteDouble),
-        ("testWriteString", testWriteString),
-        ("testWriteBytes", testWriteBytes),
-        ("testWritesAppendAtTheEndAndInsertElsewhere", testWritesAppendAtTheEndAndInsertElsewhere),
-        ("testWritesIntoASlice", testWritesIntoASlice),
-        ("testWriteUUID", testWriteUUID),
-    ]
 }

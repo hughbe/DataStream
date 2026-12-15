@@ -19,9 +19,4 @@ final class RoundtripTests: XCTestCase {
             XCTAssertEqual(1234, try stream.read(endianess: .bigEndian) as UInt32)
         }
     }
-    
-    static var allTests = [
-        ("testRoundtripInt16", testRoundtripInt16),
-        ("testRoundtripInt32", testRoundtripInt32),
-    ]
 }

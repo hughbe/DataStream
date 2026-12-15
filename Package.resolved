@@ -1,16 +1,14 @@
 {
-  "object": {
-    "pins": [
-      {
-        "package": "BitField",
-        "repositoryURL": "https://github.com/hughbe/SwiftBitField",
-        "state": {
-          "branch": null,
-          "revision": "993f2e4ec4d4edfc598abd3e87cc813e937cffc1",
-          "version": "1.0.0"
-        }
+  "pins" : [
+    {
+      "identity" : "swiftbitfield",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/hughbe/SwiftBitField",
+      "state" : {
+        "revision" : "720902c12584401b9b66504f03529ea9dcd9d019",
+        "version" : "1.0.2"
       }
-    ]
-  },
-  "version": 1
+    }
+  ],
+  "version" : 2
 }
