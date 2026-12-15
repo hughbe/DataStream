@@ -50,9 +50,4 @@ final class HexStringTests: XCTestCase {
         XCTAssertEqual("[0x01, 0xFF]", Data([0x01, 0xFF]).hexString)
         XCTAssertEqual("[0x0001, -2]", [Int16(1), -2].hexString)
     }
-
-    static var allTests = [
-        ("testMatchesTheOriginalFormatting", testMatchesTheOriginalFormatting),
-        ("testExamples", testExamples),
-    ]
 }

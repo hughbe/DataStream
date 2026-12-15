@@ -94,15 +94,4 @@ final class RobustnessTests: XCTestCase {
         XCTAssertThrowsError(try stream.peekUnicodeString(endianess: .littleEndian))
         XCTAssertEqual(1, stream.position)
     }
-
-    static var allTests = [
-        ("testReadDataStreamFromASlice", testReadDataStreamFromASlice),
-        ("testRemainingDataOfASlice", testRemainingDataOfASlice),
-        ("testReadsFromASlice", testReadsFromASlice),
-        ("testNegativeCountsThrow", testNegativeCountsThrow),
-        ("testHugeCountsThrow", testHugeCountsThrow),
-        ("testOversizedReadThrowsWithoutAllocating", testOversizedReadThrowsWithoutAllocating),
-        ("testUnalignedReads", testUnalignedReads),
-        ("testFailedPeekStringLeavesPositionAlone", testFailedPeekStringLeavesPositionAlone),
-    ]
 }

@@ -248,13 +248,4 @@ final class BitFieldReaderTests: XCTestCase {
         XCTAssertEqual(7, reader.remainingCount)
         XCTAssertTrue(reader.readBit())
     }
-
-    static var allTests = [
-        ("testConstructorT", testConstructorT),
-        ("testConstructorBitFieldT", testConstructorBitFieldT),
-        ("testReadBit", testReadBit),
-        ("testReadBits", testReadBits),
-        ("testReadRemainingBits", testReadRemainingBits),
-        ("testPosition", testPosition),
-    ]
 }

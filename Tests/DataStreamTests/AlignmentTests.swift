@@ -80,11 +80,4 @@ final class AlignmentTests: XCTestCase {
         XCTAssertNoThrow(try stream.read() as UInt16)
         XCTAssertThrowsError(try stream.read() as UInt16)
     }
-
-    static var allTests = [
-        ("testEveryIntegerTypeAtEveryOffset", testEveryIntegerTypeAtEveryOffset),
-        ("testSlicedStreamsReadAtEveryAlignment", testSlicedStreamsReadAtEveryAlignment),
-        ("testFloatsAndDoublesAtEveryOffset", testFloatsAndDoublesAtEveryOffset),
-        ("testReadingPastTheEndStillThrows", testReadingPastTheEndStillThrows),
-    ]
 }

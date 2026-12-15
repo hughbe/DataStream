@@ -1367,39 +1367,4 @@ final class DataStreamTests: XCTestCase {
             }
         }
     }
-
-    static var allTests = [
-        ("testConstructorUInt8Array", testConstructorUInt8Array),
-        ("testConstructorUInt8ArraySlice", testConstructorUInt8ArraySlice),
-        ("testConstructorData", testConstructorData),
-        ("testConstructorDataSlice", testConstructorDataSlice),
-        ("testConstructorDataStreamSlice", testConstructorDataStreamSlice),
-        ("testReadUInt8", testReadUInt8),
-        ("testReadInt8", testReadInt8),
-        ("testReadUInt16", testReadUInt16),
-        ("testReadInt16", testReadInt16),
-        ("testReadUInt32", testReadUInt32),
-        ("testReadInt32", testReadInt32),
-        ("testReadUInt64", testReadUInt64),
-        ("testReadInt64", testReadInt64),
-        ("testReadFloat", testReadFloat),
-        ("testReadDouble", testReadDouble),
-        ("testReadString", testReadString),
-        ("testReadAsciiString", testReadAsciiString),
-        ("testReadUnicodeString", testReadUnicodeString),
-        ("testReadBytes", testReadBytes),
-        ("testReadDataStream", testReadDataStream),
-        ("testRead", testRead),
-        ("testPeekString", testPeekString),
-        ("testPeekAsciiString", testPeekAsciiString),
-        ("testPeekUnicodeString", testPeekUnicodeString),
-        ("testPeekBytes", testPeekBytes),
-        ("testPeekDataStream", testPeekDataStream),
-        ("testCopyBytes", testCopyBytes),
-        ("testReadBits", testReadBits),
-        ("testReadSlice", testReadSlice),
-        ("testPosition", testPosition),
-        ("testSkip", testSkip),
-        ("testPerformance", testPerformance)
-    ]
 }

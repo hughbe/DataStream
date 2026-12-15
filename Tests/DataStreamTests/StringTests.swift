@@ -67,9 +67,4 @@ final class StringTests: XCTestCase {
         XCTAssertEqual("caf", try stream.readString(count: 3, encoding: .ascii))
         XCTAssertEqual(3, stream.position)
     }
-
-    static var allTests = [
-        ("testUTF16MatchesFoundation", testUTF16MatchesFoundation),
-        ("testOtherEncodingsStillUseFoundation", testOtherEncodingsStillUseFoundation),
-    ]
 }

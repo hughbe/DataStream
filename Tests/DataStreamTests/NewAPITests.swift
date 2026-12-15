@@ -112,28 +112,22 @@ final class NewAPITests: XCTestCase {
 
     func testStreamsCanBeReadConcurrently() throws {
         let stream = DataStream((0..<100_000).map { UInt8(truncatingIfNeeded: $0) })
-        var sums = [Int](repeating: 0, count: 8)
-        sums.withUnsafeMutableBufferPointer { sums in
-            DispatchQueue.concurrentPerform(iterations: 8) { index in
-                var copy = stream
-                var sum = 0
-                while let byte = try? copy.read() as UInt8 {
-                    sum += Int(byte)
-                }
-                sums[index] = sum
-            }
+        // Each iteration writes only its own slot of a fixed buffer, so the slots need no lock. The class gives the closure
+        // something Sendable to capture.
+        final class Sums: @unchecked Sendable {
+            let slots = UnsafeMutableBufferPointer<Int>.allocate(capacity: 8)
+            init() { slots.initialize(repeating: 0) }
+            deinit { slots.deallocate() }
         }
-        XCTAssertEqual(Set(sums), [(0..<100_000).reduce(0) { $0 + Int(UInt8(truncatingIfNeeded: $1)) }])
+        let sums = Sums()
+        DispatchQueue.concurrentPerform(iterations: 8) { index in
+            var copy = stream
+            var sum = 0
+            while let byte = try? copy.read() as UInt8 {
+                sum += Int(byte)
+            }
+            sums.slots[index] = sum
+        }
+        XCTAssertEqual(Set(sums.slots), [(0..<100_000).reduce(0) { $0 + Int(UInt8(truncatingIfNeeded: $1)) }])
     }
-
-    static var allTests = [
-        ("testSmallAndLargeStorageReadTheSame", testSmallAndLargeStorageReadTheSame),
-        ("testStreamOutlivesItsData", testStreamOutlivesItsData),
-        ("testSeek", testSeek),
-        ("testReadArray", testReadArray),
-        ("testReadData", testReadData),
-        ("testReadUnsafeBytes", testReadUnsafeBytes),
-        ("testFloatAndDoubleByteOrder", testFloatAndDoubleByteOrder),
-        ("testStreamsCanBeReadConcurrently", testStreamsCanBeReadConcurrently),
-    ]
 }

@@ -82,8 +82,4 @@ final class TerminatedStringTests: XCTestCase {
             }
         }
     }
-
-    static var allTests = [
-        ("testMatchesFoundation", testMatchesFoundation),
-    ]
 }
