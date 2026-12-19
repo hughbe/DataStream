@@ -81,13 +81,21 @@ A read that would go past the end throws `DataStreamError.noSpace(position:count
 
 ## Writing
 
+`OutputDataStream` writes values into a buffer that grows as needed.
+
 ```swift
-var output = OutputDataStream()
+var output = OutputDataStream(capacity: 4096)
 output.write(UInt32(0x1234), endianess: .littleEndian)
 output.write([0x01, 0x02])
+output.write([1, 2, 3] as [UInt16], endianess: .littleEndian)
 output.write("name", encoding: .utf8)
-let data = output.data
+output.writeZeros(toMultipleOf: 512)
+let data = output.takeData()
 ```
+
+Each write puts its bytes at `position` and moves past them. Bytes already there are replaced, as when writing to a file, and a write that runs past the end makes the buffer longer. To fill in a length or offset after writing what follows it, set `position` back and write it.
+
+`data` returns a copy of the bytes. `takeData()` returns them without copying and empties the stream, which saves a copy of a large buffer when you've finished writing.
 
 ## Bit fields
 
@@ -133,13 +141,24 @@ And in a debug build, where nothing is specialised, against 2.1.1 (little-endian
 
 Unaligned reads of wider values take the same time as before, and release builds are no slower.
 
+Writing, against 2.1.4:
+
+| Operation | 2.1.4 | 2.1.5 | Speedup |
+|---|---|---|---|
+| Write `UInt32`, ×1M | 33.2 ms | 2.9 ms | 11× |
+| Write `[UInt8]` of 16 bytes, ×250k | 40.9 ms | 30.1 ms | 1.4× |
+| Write `Data` of 4 KB, ×25k | 56.5 ms | 38.3 ms | 1.5× |
+| Overwrite `UInt32` in 400 KB, ×100k | 6,170 ms | 0.24 ms | 25,000× |
+
+The last row compares different operations. 2.1.4 inserted each value and moved the bytes after it, where 2.1.5 replaces bytes in place.
+
 To run the benchmarks yourself:
 
 ```bash
 swift run -c release --package-path Benchmarks
 ```
 
-To compare with another version, check it out and copy `Benchmarks/` into it. The benchmarks only use APIs that 2.0.5 already had.
+To compare with another version, check it out and copy `Benchmarks/` into it. Remove the benchmarks of APIs that version doesn't have: writing arrays of integers and writing zeros were added in 2.1.5.
 
 ## Testing
 

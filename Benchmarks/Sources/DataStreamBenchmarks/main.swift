@@ -68,5 +68,14 @@ benchmark("UInt32.hexString ×1M") { for i in 0..<1_000_000 { sink &+= UInt32(tr
 // Writing
 benchmark("write UInt32 LE ×1M") { var o = OutputDataStream(); for i in 0..<1_000_000 { o.write(UInt32(truncatingIfNeeded: i), endianess: .littleEndian) }; sink &+= o.count }
 benchmark("write [UInt8](16) ×250k") { var o = OutputDataStream(); for _ in 0..<250_000 { o.write(small[0..<16].map { $0 }) }; sink &+= o.count }
+let block = Data(repeating: 0x5A, count: 4096)
+benchmark("write Data(4 KB) ×25k") { var o = OutputDataStream(); for _ in 0..<25_000 { o.write(block) }; sink &+= o.count }
+benchmark("write [UInt32] LE (1M values)") { var o = OutputDataStream(); o.write(Array(repeating: UInt32(7), count: 1_000_000), endianess: .littleEndian); sink &+= o.count }
+benchmark("write zeros to 512-byte multiples ×100k") { var o = OutputDataStream(); for _ in 0..<100_000 { o.write(UInt8(1)); o.writeZeros(toMultipleOf: 512) }; sink &+= o.count }
+benchmark("overwrite UInt32 LE ×100k") {
+    var o = OutputDataStream(data: Data(count: 400_000))
+    for i in 0..<100_000 { o.write(UInt32(truncatingIfNeeded: i), endianess: .littleEndian) }
+    sink &+= o.count
+}
 
 print("(checksum \(sink))")
