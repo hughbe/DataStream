@@ -105,6 +105,18 @@ let isSet = bits.readBit()
 let kind = bits.readBits(count: 3)
 ```
 
+## Finding text in bytes
+
+`TextRun.runs(in:minimumLength:)` finds runs of printable text in bytes that aren't otherwise read as text, such as the unused space in a file. It finds UTF-16 little-endian text with characters below U+2000, and single-byte text read as Windows-1252.
+
+```swift
+for run in TextRun.runs(in: unusedBytes) {
+    print(run.range, run.encoding, run.string)
+}
+```
+
+Random bytes can read as characters too, so a UTF-16 run ends where its script changes, and runs that don't look like written text are dropped. The rules are in the method's documentation.
+
 ## Performance
 
 Streams are cheap to copy and can be read from several threads at once, as long as each thread has its own copy. Measured on an Apple Silicon Mac against 2.0.5:
