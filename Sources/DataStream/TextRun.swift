@@ -35,6 +35,10 @@ public struct TextRun: Hashable, Sendable {
     /// kept only if at least half its characters are ASCII or basic Greek letters. A run with no ASCII whose characters
     /// rise from first to last is dropped, because table rows of rising offsets read that way. A single-byte run is kept
     /// only if at least half its bytes are printable ASCII and one of them is a letter.
+    ///
+    /// Compressed and encrypted data contains many short runs of printable bytes by chance. Where a 512-byte block uses
+    /// nearly as many different byte values as random data would, a single-byte run ends at the first byte that isn't
+    /// ASCII, and is kept only if it has at least 12 characters.
     public static func runs(in bytes: Data, minimumLength: Int = 4) -> [TextRun] {
         let minimumLength = max(minimumLength, 1)
         return bytes.withUnsafeBytes { (buffer: UnsafeRawBufferPointer) -> [TextRun] in
@@ -118,12 +122,37 @@ public struct TextRun: Hashable, Sendable {
                 }
                 finish(at: offset)
             }
+            // Whether each 512-byte block looks like random data. A block of n random bytes has about
+            // 256 * (1 - e^(-n/256)) different values. Text and most binary structures have far fewer.
+            let blockSize = 512
+            let looksRandom: [Bool] = stride(from: 0, to: count, by: blockSize).map { blockStart in
+                let blockEnd = min(blockStart + blockSize, count)
+                guard blockEnd - blockStart >= 64 else {
+                    return false
+                }
+                var seen: (UInt64, UInt64, UInt64, UInt64) = (0, 0, 0, 0)
+                for offset in blockStart ..< blockEnd {
+                    let byte = bytes[offset]
+                    let bit: UInt64 = 1 << UInt64(byte & 63)
+                    switch byte >> 6 {
+                    case 0: seen.0 |= bit
+                    case 1: seen.1 |= bit
+                    case 2: seen.2 |= bit
+                    default: seen.3 |= bit
+                    }
+                }
+                let distinct = seen.0.nonzeroBitCount + seen.1.nonzeroBitCount + seen.2.nonzeroBitCount + seen.3.nonzeroBitCount
+                let expected = 256 * (1 - exp(-Double(blockEnd - blockStart) / 256))
+                return Double(distinct) >= expected * 0.85
+            }
+
             // Single-byte runs in what's left. Bytes from 0x80 are read as Windows-1252.
             var start: Int? = nil
             var printableASCIICount = 0
             var hasLetter = false
             func finish(at end: Int) {
-                if let first = start, end - first >= minimumLength, printableASCIICount * 2 >= end - first, hasLetter {
+                if let first = start, end - first >= (looksRandom[first / blockSize] ? max(minimumLength, 12) : minimumLength),
+                   printableASCIICount * 2 >= end - first, hasLetter {
                     let decoded = String(data: Data(bytes[first ..< end]), encoding: .windowsCP1252) ?? ""
                     runs.append(TextRun(range: first ..< end, encoding: .singleByte, string: decoded))
                 }
@@ -133,7 +162,7 @@ public struct TextRun: Hashable, Sendable {
             }
             for offset in 0 ..< count {
                 let byte = bytes[offset]
-                if !covered[offset], isPrintable(UInt32(byte)) || byte >= 0xA0 {
+                if !covered[offset], (byte < 0x80 && isPrintable(UInt32(byte))) || (byte >= 0xA0 && !looksRandom[offset / blockSize]) {
                     if start == nil {
                         start = offset
                     }

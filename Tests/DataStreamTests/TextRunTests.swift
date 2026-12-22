@@ -47,4 +47,26 @@ final class TextRunTests: XCTestCase {
         XCTAssertEqual(TextRun.runs(in: Data([0xFF, 0xFF]) + words.data(using: .utf16LittleEndian)!).map(\.string),
                        ["Café crème, ", "Привет «мир», ", "Ελληνικά"])
     }
+
+    /// Compressed data has short runs of printable bytes by chance. Only longer ASCII text is found in it.
+    func testTextRunsInRandomBytes() {
+        // A fixed sequence (xorshift64), so the test reads the same bytes each time.
+        var state: UInt64 = 0x9E37_79B9_7F4A_7C15
+        var bytes = Data((0 ..< 65_536).map { _ in
+            state ^= state << 13
+            state ^= state >> 7
+            state ^= state << 17
+            return UInt8(truncatingIfNeeded: state >> 32)
+        })
+        let before = TextRun.runs(in: bytes).filter { $0.encoding == .singleByte }.count
+        XCTAssertLessThan(before, 5)
+
+        let text = Data("\0endstream endobj\0".utf8)
+        bytes.replaceSubrange(10_000 ..< 10_000 + text.count, with: text)
+        XCTAssertTrue(TextRun.runs(in: bytes).contains { $0.string == "endstream endobj" })
+
+        // Short and accented text is still found in bytes that don't look random.
+        let plain = Data(count: 512) + Data([0xE9, 0x74, 0x75, 0x64, 0x65]) + Data(count: 512)
+        XCTAssertEqual(TextRun.runs(in: plain).map(\.string), ["étude"])
+    }
 }
