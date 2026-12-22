@@ -36,3 +36,7 @@ A ``DataStream`` is a value: copies read independently, and it is `Sendable`, so
 ### Writing
 
 - ``OutputDataStream``
+
+### Finding text
+
+- ``TextRun``
